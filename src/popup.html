@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <title>Jira Smart Copy</title>
     <style>
-      body { font-family: sans-serif; padding: 10px; width: 200px;}
+      body { font-family: sans-serif; padding: 10px; width: 240px; }
       h3 { margin: 10px 0 5px; }
       label { display: block; margin: 3px 0; }
+      .checkbox-label { display: flex; align-items: flex-start; gap: 6px; margin: 5px 0; }
+      .checkbox-label input[type="checkbox"] { margin: 2px 0 0; flex-shrink: 0; }
+      .link-icon-hint { display: inline-flex; align-items: center; white-space: nowrap; vertical-align: -2px; }
+      .link-icon { width: 13px; height: 13px; margin: 0 1px; }
     </style>
   </head>
   <body>
@@ -18,9 +22,17 @@
 
     <h3 id="advanced-settings-label"></h3>
 
-    <label>
+    <label class="checkbox-label">
+      <input type="checkbox" id="replaceShortcut" />
+      <span id="replace-shortcut-label"></span>
+    </label>
+
+    <label class="checkbox-label">
       <input type="checkbox" id="replaceDefault" />
-      <span id="replace-label"></span>
+      <span>
+        <span id="replace-label"></span>
+        <span class="link-icon-hint" aria-hidden="true">(<svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>)</span>
+      </span>
     </label>
 
     <h3>Language</h3>

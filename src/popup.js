@@ -5,6 +5,8 @@ const elements = {
     formatLabel: document.getElementById("format-label"),
     copyLabel: document.getElementById("copy-label"),
     advancedSettingsLabel: document.getElementById("advanced-settings-label"),
+    replaceShortcutLabel: document.getElementById("replace-shortcut-label"),
+    replaceShortcutCheckbox: document.getElementById("replaceShortcut"),
     replaceLabel: document.getElementById("replace-label"),
     replaceCheckbox: document.getElementById("replaceDefault"),
 };
@@ -36,23 +38,26 @@ function renderRadioButtons(lang, format, copyMode) {
     });
 }
 
-function applyTranslations(lang, format, copyMode, replaceDefault) {
+function applyTranslations(lang, format, copyMode, replaceShortcut, replaceDefault) {
     elements.formatLabel.innerText = locales[lang].formatLabel;
     elements.copyLabel.innerText = locales[lang].copyLabel;
+    elements.replaceShortcutLabel.innerText = locales[lang].replaceShortcutLabel;
     elements.replaceLabel.innerText = locales[lang].replaceLabel;
     elements.advancedSettingsLabel.innerText = locales[lang].advancedSettingsLabel;
+    elements.replaceShortcutCheckbox.checked = replaceShortcut;
     elements.replaceCheckbox.checked = replaceDefault;
     renderRadioButtons(lang, format, copyMode);
 }
 
 function initializeSettings() {
-    chrome.storage.local.get(["format", "copyMode", "lang", "replaceDefault"], ({
+    chrome.storage.local.get(["format", "copyMode", "lang", "replaceShortcut", "replaceDefault"], ({
         format = DEFAULTS.format,
         copyMode = DEFAULTS.copyMode,
         lang = DEFAULTS.lang,
+        replaceShortcut = DEFAULTS.replaceShortcut,
         replaceDefault = DEFAULTS.replaceDefault
     }) => {
-        applyTranslations(lang, format, copyMode, replaceDefault);
+        applyTranslations(lang, format, copyMode, replaceShortcut, replaceDefault);
     });
 }
 
@@ -64,11 +69,18 @@ function setupEventListeners() {
 
         if (name === "lang") {
             chrome.storage.local.set({ lang: value });
-            chrome.storage.local.get(["format", "copyMode", "replaceDefault"], ({ format, copyMode, replaceDefault }) => {
-                applyTranslations(value, format, copyMode, replaceDefault);
+            chrome.storage.local.get(["format", "copyMode", "replaceShortcut", "replaceDefault"], ({
+                format = DEFAULTS.format,
+                copyMode = DEFAULTS.copyMode,
+                replaceShortcut = DEFAULTS.replaceShortcut,
+                replaceDefault = DEFAULTS.replaceDefault
+            }) => {
+                applyTranslations(value, format, copyMode, replaceShortcut, replaceDefault);
             });
         } else if (name === "format" || name === "copyMode") {
             chrome.storage.local.set({ [name]: value });
+        } else if (e.target.id === "replaceShortcut") {
+            chrome.storage.local.set({ replaceShortcut: checked });
         } else if (e.target.id === "replaceDefault") {
             chrome.storage.local.set({ replaceDefault: checked });
         }

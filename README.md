@@ -62,7 +62,9 @@ jira-smart-copy/
 Click the extension icon to configure:
 - **Link format**: Choose between Markdown, Slack, Plain text, or HTML
 - **What to copy**: Only Task ID or Task ID + Summary
-- **Advanced**: Replace default Jira copy button behavior
+- **Advanced**:
+  - Replace shortcut copy (`Cmd+C` / `Ctrl+C`) (enabled by default)
+  - Replace default Jira copy button behavior
 - **Language**: Select your preferred language
 
 ## Supported Formats

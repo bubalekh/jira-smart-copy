@@ -1,115 +1,126 @@
-chrome.storage.local.get(["lang"], ({ lang = DEFAULTS.lang }) => {
-    const showToastMsg = (taskId, success = true) => {
-        const text = success
-            ? `${locales[lang].copied}${taskId}`
-            : locales[lang].copyError;
-        showToast(text);
-    };
+chrome.storage.local.get(
+    ["lang", "format", "copyMode", "replaceShortcut", "replaceDefault"],
+    ({
+        lang: storedLang = DEFAULTS.lang,
+        format: storedFormat = DEFAULTS.format,
+        copyMode: storedCopyMode = DEFAULTS.copyMode,
+        replaceShortcut: storedReplaceShortcut = DEFAULTS.replaceShortcut,
+        replaceDefault: storedReplaceDefault = DEFAULTS.replaceDefault
+    }) => {
+        let lang = storedLang;
+        let format = storedFormat;
+        let copyMode = storedCopyMode;
+        let replaceShortcutEnabled = storedReplaceShortcut;
+        let replaceDefaultEnabled = storedReplaceDefault;
 
-    const copyToClipboard = async (taskId, summary, format, copyMode) => {
-        const copyText = getCopyText(taskId, summary, window.location.href, format, copyMode);
-        const plainText = copyText.replace(/<[^>]+>/g, "");
+        const showToastMsg = (taskId, success = true) => {
+            const text = success
+                ? `${locales[lang].copied}${taskId}`
+                : locales[lang].copyError;
+            showToast(text);
+        };
 
-        try {
-            await navigator.clipboard.write([
-                new ClipboardItem({
-                    "text/html": new Blob([copyText], { type: "text/html" }),
-                    "text/plain": new Blob([plainText], { type: "text/plain" })
-                })
-            ]);
-            showToastMsg(taskId, true);
-        } catch (error) {
-            showToastMsg(taskId, false);
-        }
-    };
+        const copyToClipboard = async (taskId, summary, currentFormat, currentCopyMode) => {
+            const copyText = getCopyText(taskId, summary, window.location.href, currentFormat, currentCopyMode);
+            const plainText = copyText.replace(/<[^>]+>/g, "");
 
-    document.addEventListener("copy", (e) => {
-        if (window.getSelection().toString().trim()) return;
+            try {
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        "text/html": new Blob([copyText], { type: "text/html" }),
+                        "text/plain": new Blob([plainText], { type: "text/plain" })
+                    })
+                ]);
+                showToastMsg(taskId, true);
+            } catch (error) {
+                showToastMsg(taskId, false);
+            }
+        };
 
-        const taskId = getJiraTaskId();
-        if (!taskId) return;
+        document.addEventListener("copy", (e) => {
+            if (!replaceShortcutEnabled) return;
+            if (window.getSelection().toString().trim()) return;
 
-        const summary = getJiraSummary();
+            const taskId = getJiraTaskId();
+            if (!taskId) return;
 
-        chrome.storage.local.get(["format", "copyMode"], ({ format = DEFAULTS.format, copyMode = DEFAULTS.copyMode }) => {
+            const summary = getJiraSummary();
             copyToClipboard(taskId, summary, format, copyMode);
+
+            e.preventDefault();
         });
 
-        e.preventDefault();
-    });
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area !== "local") return;
 
+            if (changes.lang) {
+                lang = changes.lang.newValue ?? DEFAULTS.lang;
+            }
+            if (changes.format) {
+                format = changes.format.newValue ?? DEFAULTS.format;
+            }
+            if (changes.copyMode) {
+                copyMode = changes.copyMode.newValue ?? DEFAULTS.copyMode;
+            }
+            if (changes.replaceShortcut) {
+                replaceShortcutEnabled = changes.replaceShortcut.newValue ?? DEFAULTS.replaceShortcut;
+            }
+            if (changes.replaceDefault) {
+                replaceDefaultEnabled = changes.replaceDefault.newValue ?? DEFAULTS.replaceDefault;
+                replaceJiraCopyButton();
+            }
+        });
 
-    let replaceDefaultEnabled = DEFAULTS.replaceDefault;
+        function replaceJiraCopyButton() {
+            const wrapper = document.querySelector(
+                '[data-testid="issue.common.component.permalink-button.button.copy-link-button-wrapper"]'
+            );
+            if (!wrapper) return;
 
-    chrome.storage.local.get(["replaceDefault"], ({ replaceDefault }) => {
-        replaceDefaultEnabled = replaceDefault ?? DEFAULTS.replaceDefault;
-    });
-
-    chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === "local" && changes.replaceDefault) {
-            replaceDefaultEnabled = changes.replaceDefault.newValue;
-            replaceJiraCopyButton();
-        }
-    });
-
-    function replaceJiraCopyButton() {
-        const wrapper = document.querySelector(
-            '[data-testid="issue.common.component.permalink-button.button.copy-link-button-wrapper"]'
-        );
-        if (!wrapper) return;
-
-        if (wrapper.dataset.smartCopyProcessed) {
+            const isActive = replaceDefaultEnabled && Boolean(getJiraTaskId());
             const icon = wrapper.querySelector(
                 '[data-testid="issue.common.component.permalink-button.button.link-icon"]'
             );
             if (icon) {
-                icon.style.color = replaceDefaultEnabled ? "#FFD700" : "";
+                icon.style.color = isActive ? "#FFD700" : "";
             }
-            return;
-        }
 
-        wrapper.dataset.smartCopyProcessed = "true";
+            if (wrapper.dataset.smartCopyProcessed) {
+                return;
+            }
 
-        const icon = wrapper.querySelector(
-            '[data-testid="issue.common.component.permalink-button.button.link-icon"]'
-        );
-        if (icon && replaceDefaultEnabled) {
-            icon.style.color = "#FFD700";
-        }
+            wrapper.dataset.smartCopyProcessed = "true";
 
-        wrapper.addEventListener(
-            "click",
-            (e) => {
-                if (!replaceDefaultEnabled) return;
+            wrapper.addEventListener(
+                "click",
+                (e) => {
+                    if (!replaceDefaultEnabled) return;
 
-                e.preventDefault();
-                e.stopImmediatePropagation();
+                    const taskId = getJiraTaskId();
+                    if (!taskId) return;
 
-                const taskId = getJiraTaskId();
-                if (!taskId) return;
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
 
-                const summary = getJiraSummary();
-
-                chrome.storage.local.get(["format", "copyMode"], ({ format = DEFAULTS.format, copyMode = DEFAULTS.copyMode }) => {
+                    const summary = getJiraSummary();
                     copyToClipboard(taskId, summary, format, copyMode);
-                });
-            },
-            true
-        );
-    }
+                },
+                true
+            );
+        }
 
-    const observer = new MutationObserver(() => {
+        const observer = new MutationObserver(() => {
+            replaceJiraCopyButton();
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
         replaceJiraCopyButton();
-    });
-
-    observer.observe(document.body, {
-        childList: true,
-        subtree: true
-    });
-
-    replaceJiraCopyButton();
-
-});
+    }
+);
 
 function getCopyText(taskId, summary, url, format, copyMode) {
     const summaryPart = (copyMode === "full" && summary) ? ` ${summary}` : "";

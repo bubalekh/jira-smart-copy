@@ -2,6 +2,7 @@ const DEFAULTS = {
     lang: "en",
     format: "html",
     copyMode: "onlyTask",
+    replaceShortcut: true,
     replaceDefault: false
 };
 

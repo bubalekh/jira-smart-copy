@@ -44,7 +44,7 @@ chrome.storage.local.get(
             const taskId = getJiraTaskId();
             if (!taskId) return;
 
-            const summary = getJiraSummary();
+            const summary = getJiraSummary(taskId);
             copyToClipboard(taskId, summary, format, copyMode);
 
             e.preventDefault();
@@ -102,7 +102,7 @@ chrome.storage.local.get(
                     e.preventDefault();
                     e.stopImmediatePropagation();
 
-                    const summary = getJiraSummary();
+                    const summary = getJiraSummary(taskId);
                     copyToClipboard(taskId, summary, format, copyMode);
                 },
                 true
@@ -139,8 +139,31 @@ function getJiraTaskId() {
     return window.location.pathname.match(/\/browse\/([^\/]+)/)?.[1] || null;
 }
 
-function getJiraSummary() {
-    return document.querySelector('h1[data-testid="issue.views.issue-base.foundation.summary.heading"]')?.innerText.trim() || null;
+const SUMMARY_SELECTORS = [
+    'h1[data-testid="work.item.summary.heading"]',
+    'h1[data-testid="issue.views.issue-base.foundation.summary.heading"]',
+    '[data-testid="issue-field-summary.ui.issue-field-summary-inline-edit--container"] h1',
+    '[data-testid="issue-field-single-line-text-inline-edit-heading.ui.single-line-text-heading.read-view"]',
+    '#summary-val'
+];
+
+function getJiraSummary(taskId) {
+    for (const selector of SUMMARY_SELECTORS) {
+        const el = document.querySelector(selector);
+        const text = (el?.innerText || el?.textContent || "").trim();
+        if (text) return text;
+    }
+
+    if (taskId && document.title) {
+        const escapedTaskId = taskId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const titleMatch = document.title.match(new RegExp(`^\\[?${escapedTaskId}\\]?[\\s:–—-]+(.+)$`));
+        if (titleMatch) {
+            const titleSummary = titleMatch[1].replace(/\s+-\s+[^-]+$/, "").trim();
+            if (titleSummary) return titleSummary;
+        }
+    }
+
+    return null;
 }
 
 function showToast(text) {

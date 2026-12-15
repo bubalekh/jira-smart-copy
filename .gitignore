@@ -12,6 +12,7 @@
 node_modules/
 
 # Extension packages
+/dist/
 *.crx
 *.pem
 *.zip

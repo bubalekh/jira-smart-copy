@@ -1,6 +1,6 @@
 # Jira Smart Copy
 
-Chrome extension for copying Jira task IDs and summaries in various formats.
+Browser extension for Chrome and Zen Browser that copies Jira task IDs and summaries in various formats.
 
 ## 📁 Project Structure
 
@@ -9,19 +9,20 @@ jira-smart-copy/
 ├── .github/
 │   └── workflows/
 │       └── release.yml          # GitHub Actions workflow for releases
+├── assets/
+│   └── icon.png                 # Extension icon
 ├── docs/
-│   ├── README.md                # Project documentation
-│   ├── DEVELOPMENT.md           # Development workflow guidelines
-│   └── CHROME_STORE_SETUP.md    # Chrome Web Store setup guide
+│   └── DEVELOPMENT.md           # Development workflow guidelines
+├── scripts/
+│   └── build.mjs                # Builds installable source folders and release archives
 ├── src/
 │   ├── constants.js             # Shared constants and configuration
 │   ├── locales.js               # Internationalization strings
 │   ├── content.js               # Content script (runs on Jira pages)
 │   ├── popup.html               # Extension popup UI
-│   ├── popup.js                 # Popup logic
-│   └── icon.png                 # Extension icon
-├── manifest.json                # Chrome extension manifest
-└── .gitignore                   # Git ignore rules
+│   └── popup.js                 # Popup logic
+├── test/                        # Automated tests
+└── manifest.json                # Chrome / base extension manifest
 ```
 
 ## Features
@@ -36,20 +37,20 @@ jira-smart-copy/
 
 ## Installation
 
-### From Source
+### Chrome
 
-1. Clone this repository
-2. Open Chrome and navigate to `chrome://extensions/`
-3. Enable "Developer mode"
-4. Click "Load unpacked" and select the project directory
+1. Clone this repository or extract `jira-smart-copy-v<version>.zip` from [Releases](https://github.com/bubalekh/jira-smart-copy/releases).
+2. Open `chrome://extensions/` and enable **Developer mode**.
+3. Click **Load unpacked** and select the project or extracted folder.
 
-### From Release
+### Zen Browser (temporary installation)
 
-1. Download the latest release from [Releases](https://github.com/bubalekh/jira-smart-copy/releases)
-2. Unzip the file
-3. Open Chrome and navigate to `chrome://extensions/`
-4. Enable "Developer mode"
-5. Click "Load unpacked" and select the unzipped folder
+1. Download and extract `jira-smart-copy-zen-v<version>.zip` from [Releases](https://github.com/bubalekh/jira-smart-copy/releases). To build from source instead, run `node scripts/build.mjs zen` (requires Node.js 22+ and `zip`) and use `dist/zen/`.
+2. In Zen, open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…** and select `manifest.json` from the extracted folder or `dist/zen/`.
+4. Open or reload a Jira issue tab. You can find **Jira Smart Copy** in Zen’s Extensions menu to change the settings.
+
+The temporary add-on is unloaded when Zen restarts. The release ZIP is unsigned; permanent installation requires an XPI signed by Mozilla.
 
 ## Usage
 

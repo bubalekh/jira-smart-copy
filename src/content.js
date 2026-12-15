@@ -20,17 +20,18 @@ chrome.storage.local.get(
             showToast(text);
         };
 
-        const copyToClipboard = async (taskId, summary, currentFormat, currentCopyMode) => {
-            const copyText = getCopyText(taskId, summary, window.location.href, currentFormat, currentCopyMode);
-            const plainText = copyText.replace(/<[^>]+>/g, "");
+        const clipboardDataFor = (taskId) =>
+            getClipboardData(taskId, getJiraSummary(taskId), window.location.href, format, copyMode);
 
+        const copyToClipboard = async (taskId) => {
             try {
-                await navigator.clipboard.write([
-                    new ClipboardItem({
-                        "text/html": new Blob([copyText], { type: "text/html" }),
-                        "text/plain": new Blob([plainText], { type: "text/plain" })
-                    })
-                ]);
+                const data = clipboardDataFor(taskId);
+                if (data["text/html"]) {
+                    const entries = Object.entries(data).map(([type, text]) => [type, new Blob([text], { type })]);
+                    await navigator.clipboard.write([new ClipboardItem(Object.fromEntries(entries))]);
+                } else {
+                    await navigator.clipboard.writeText(data["text/plain"]);
+                }
                 showToastMsg(taskId, true);
             } catch (error) {
                 showToastMsg(taskId, false);
@@ -38,16 +39,19 @@ chrome.storage.local.get(
         };
 
         document.addEventListener("copy", (e) => {
-            if (!replaceShortcutEnabled) return;
-            if (window.getSelection().toString().trim()) return;
+            if (!replaceShortcutEnabled || e.defaultPrevented || !e.clipboardData) return;
+            if (window.getSelection()?.toString()) return;
+            if (e.target?.selectionEnd > e.target?.selectionStart) return;
 
             const taskId = getJiraTaskId();
             if (!taskId) return;
 
-            const summary = getJiraSummary(taskId);
-            copyToClipboard(taskId, summary, format, copyMode);
-
+            // Use the native copy event's clipboard instead of starting an async write.
+            for (const [type, text] of Object.entries(clipboardDataFor(taskId))) {
+                e.clipboardData.setData(type, text);
+            }
             e.preventDefault();
+            showToastMsg(taskId, true);
         });
 
         chrome.storage.onChanged.addListener((changes, area) => {
@@ -102,8 +106,7 @@ chrome.storage.local.get(
                     e.preventDefault();
                     e.stopImmediatePropagation();
 
-                    const summary = getJiraSummary(taskId);
-                    copyToClipboard(taskId, summary, format, copyMode);
+                    copyToClipboard(taskId);
                 },
                 true
             );
@@ -122,17 +125,25 @@ chrome.storage.local.get(
     }
 );
 
-function getCopyText(taskId, summary, url, format, copyMode) {
+function escapeHtml(text) {
+    return text.replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+}
+
+function getClipboardData(taskId, summary, url, format, copyMode) {
     const summaryPart = (copyMode === "full" && summary) ? ` ${summary}` : "";
-
-    const formats = {
-        slack: `<${url}|${taskId}>${summaryPart}`,
-        plain: `${taskId}${summaryPart}`,
-        markdown: `[${taskId}](${url})${summaryPart}`,
-        html: `<a href="${url}">${taskId}</a>${summaryPart}`
-    };
-
-    return formats[format] || formats.html;
+    switch (format) {
+        case "slack":
+            return { "text/plain": `<${url}|${taskId}>${summaryPart}` };
+        case "markdown":
+            return { "text/plain": `[${taskId}](${url})${summaryPart}` };
+        case "plain":
+            return { "text/plain": `${taskId}${summaryPart}` };
+        default:
+            return {
+                "text/plain": `${taskId}${summaryPart}`,
+                "text/html": `<a href="${escapeHtml(url)}">${escapeHtml(taskId)}</a>${escapeHtml(summaryPart)}`
+            };
+    }
 }
 
 function getJiraTaskId() {

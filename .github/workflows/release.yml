@@ -18,21 +18,20 @@ jobs:
       
       - name: Get version from tag
         id: get_version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
       
-      - name: Update manifest version
-        run: |
-          VERSION=${{ steps.get_version.outputs.VERSION }}
-          sed -i "s/\"version\": \".*\"/\"version\": \"$VERSION\"/" manifest.json
-      
-      - name: Create extension package
-        run: |
-          mkdir -p dist
-          zip -r dist/jira-smart-copy-v${{ steps.get_version.outputs.VERSION }}.zip \
-            src/ \
-            assets/ \
-            manifest.json \
-            -x "*.git*" -x "*.DS_Store"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run tests
+        run: node --test
+
+      - name: Build Chrome and Zen packages
+        env:
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
+        run: node scripts/build.mjs all "$VERSION"
       
       # - name: Publish to Chrome Web Store
       #   uses: mnao305/chrome-extension-upload@v5.0.0
@@ -45,9 +44,12 @@ jobs:
       #      publish: true
       
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          files: dist/jira-smart-copy-v${{ steps.get_version.outputs.VERSION }}.zip
+          files: |
+            dist/jira-smart-copy-v${{ steps.get_version.outputs.VERSION }}.zip
+            dist/jira-smart-copy-zen-v${{ steps.get_version.outputs.VERSION }}.zip
+          fail_on_unmatched_files: true
           generate_release_notes: true
           draft: false
           prerelease: false
@@ -60,5 +62,13 @@ jobs:
             3. Open Chrome and go to `chrome://extensions/`
             4. Enable "Developer mode"
             5. Click "Load unpacked" and select the unzipped folder
+
+            ### Zen Browser (temporary installation)
+            1. Download and unzip `jira-smart-copy-zen-v${{ steps.get_version.outputs.VERSION }}.zip`
+            2. Open `about:debugging#/runtime/this-firefox` in Zen
+            3. Click "Load Temporary Add-on…" and select the extracted `manifest.json`
+            4. Reload any Jira issue tabs you already have open
+
+            This unsigned build is unloaded when Zen restarts. Permanent installation requires a Mozilla-signed XPI.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

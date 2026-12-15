@@ -96,6 +96,18 @@ Or through the GitHub web interface.
 2. Delete the branch after merging
 3. The PR will be automatically closed
 
+## Local Builds and Tests
+
+With Node.js 22+ and `zip` installed:
+
+```bash
+node --test
+node scripts/build.mjs           # Build both Chrome and Zen
+node scripts/build.mjs zen       # Build only Zen
+```
+
+The build script uses the root manifest for Chrome and adds Gecko-specific metadata for Zen. It writes the unpacked extensions to `dist/chrome/` and `dist/zen/` and creates their ZIP archives in `dist/`. See the [installation instructions](../README.md#zen-browser-temporary-installation) to load the Zen build for testing.
+
 ## Releases
 
 ### Creating a Release

@@ -34,6 +34,7 @@ jira-smart-copy/
 - 🔁 Copy trigger options:
     - Cmd+C / Ctrl+C
     - Jira default copy button replacement
+- 🔗 Open Jira Cloud tickets in a new tab instead of a popup/side panel (enabled by default)
 
 ## Installation
 
@@ -66,6 +67,7 @@ Click the extension icon to configure:
 - **Advanced**:
   - Replace shortcut copy (`Cmd+C` / `Ctrl+C`) (enabled by default)
   - Replace default Jira copy button behavior
+  - Open tickets in new tab (enabled by default on Jira Cloud)
 - **Language**: Select your preferred language
 
 ## Supported Formats

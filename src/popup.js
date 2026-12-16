@@ -9,6 +9,8 @@ const elements = {
     replaceShortcutCheckbox: document.getElementById("replaceShortcut"),
     replaceLabel: document.getElementById("replace-label"),
     replaceCheckbox: document.getElementById("replaceDefault"),
+    openInNewTabLabel: document.getElementById("open-in-new-tab-label"),
+    openInNewTabCheckbox: document.getElementById("openInNewTab"),
 };
 
 function createRadioButton(name, value, isChecked, labelText) {
@@ -38,26 +40,29 @@ function renderRadioButtons(lang, format, copyMode) {
     });
 }
 
-function applyTranslations(lang, format, copyMode, replaceShortcut, replaceDefault) {
+function applyTranslations(lang, format, copyMode, replaceShortcut, replaceDefault, openInNewTab) {
     elements.formatLabel.innerText = locales[lang].formatLabel;
     elements.copyLabel.innerText = locales[lang].copyLabel;
     elements.replaceShortcutLabel.innerText = locales[lang].replaceShortcutLabel;
     elements.replaceLabel.innerText = locales[lang].replaceLabel;
+    elements.openInNewTabLabel.innerText = locales[lang].openInNewTabLabel;
     elements.advancedSettingsLabel.innerText = locales[lang].advancedSettingsLabel;
     elements.replaceShortcutCheckbox.checked = replaceShortcut;
     elements.replaceCheckbox.checked = replaceDefault;
+    elements.openInNewTabCheckbox.checked = openInNewTab;
     renderRadioButtons(lang, format, copyMode);
 }
 
 function initializeSettings() {
-    chrome.storage.local.get(["format", "copyMode", "lang", "replaceShortcut", "replaceDefault"], ({
+    chrome.storage.local.get(["format", "copyMode", "lang", "replaceShortcut", "replaceDefault", "openInNewTab"], ({
         format = DEFAULTS.format,
         copyMode = DEFAULTS.copyMode,
         lang = DEFAULTS.lang,
         replaceShortcut = DEFAULTS.replaceShortcut,
-        replaceDefault = DEFAULTS.replaceDefault
+        replaceDefault = DEFAULTS.replaceDefault,
+        openInNewTab = DEFAULTS.openInNewTab
     }) => {
-        applyTranslations(lang, format, copyMode, replaceShortcut, replaceDefault);
+        applyTranslations(lang, format, copyMode, replaceShortcut, replaceDefault, openInNewTab);
     });
 }
 
@@ -69,13 +74,14 @@ function setupEventListeners() {
 
         if (name === "lang") {
             chrome.storage.local.set({ lang: value });
-            chrome.storage.local.get(["format", "copyMode", "replaceShortcut", "replaceDefault"], ({
+            chrome.storage.local.get(["format", "copyMode", "replaceShortcut", "replaceDefault", "openInNewTab"], ({
                 format = DEFAULTS.format,
                 copyMode = DEFAULTS.copyMode,
                 replaceShortcut = DEFAULTS.replaceShortcut,
-                replaceDefault = DEFAULTS.replaceDefault
+                replaceDefault = DEFAULTS.replaceDefault,
+                openInNewTab = DEFAULTS.openInNewTab
             }) => {
-                applyTranslations(value, format, copyMode, replaceShortcut, replaceDefault);
+                applyTranslations(value, format, copyMode, replaceShortcut, replaceDefault, openInNewTab);
             });
         } else if (name === "format" || name === "copyMode") {
             chrome.storage.local.set({ [name]: value });
@@ -83,6 +89,8 @@ function setupEventListeners() {
             chrome.storage.local.set({ replaceShortcut: checked });
         } else if (e.target.id === "replaceDefault") {
             chrome.storage.local.set({ replaceDefault: checked });
+        } else if (e.target.id === "openInNewTab") {
+            chrome.storage.local.set({ openInNewTab: checked });
         }
     });
 }

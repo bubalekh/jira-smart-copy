@@ -13,7 +13,11 @@
       "matches": [
         "https://*/browse/*",
         "https://*/*/browse/*",
-        "https://*.atlassian.net/jira/*"
+        "https://*.atlassian.net/",
+        "https://*.atlassian.net/jira/*",
+        "https://*.atlassian.net/issues*",
+        "https://*.atlassian.net/projects/*",
+        "https://*.atlassian.net/secure/*"
       ],
       "js": ["src/constants.js", "src/locales.js", "src/content.js"]
     }

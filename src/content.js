@@ -1,17 +1,19 @@
 chrome.storage.local.get(
-    ["lang", "format", "copyMode", "replaceShortcut", "replaceDefault"],
+    ["lang", "format", "copyMode", "replaceShortcut", "replaceDefault", "openInNewTab"],
     ({
         lang: storedLang = DEFAULTS.lang,
         format: storedFormat = DEFAULTS.format,
         copyMode: storedCopyMode = DEFAULTS.copyMode,
         replaceShortcut: storedReplaceShortcut = DEFAULTS.replaceShortcut,
-        replaceDefault: storedReplaceDefault = DEFAULTS.replaceDefault
+        replaceDefault: storedReplaceDefault = DEFAULTS.replaceDefault,
+        openInNewTab: storedOpenInNewTab = DEFAULTS.openInNewTab
     }) => {
         let lang = storedLang;
         let format = storedFormat;
         let copyMode = storedCopyMode;
         let replaceShortcutEnabled = storedReplaceShortcut;
         let replaceDefaultEnabled = storedReplaceDefault;
+        let openInNewTabEnabled = storedOpenInNewTab;
 
         const showToastMsg = (taskId, success = true) => {
             const text = success
@@ -54,6 +56,60 @@ chrome.storage.local.get(
             showToastMsg(taskId, true);
         });
 
+        document.addEventListener(
+            "click",
+            (e) => {
+                if (!openInNewTabEnabled || !isJiraCloudHost()) return;
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+                const targetElement = e.target?.nodeType === 3 ? e.target.parentElement : e.target;
+                const link = targetElement?.closest?.("a[href]");
+                if (!link) return;
+
+                const interactive = targetElement.closest("button, input, textarea, select, [contenteditable='true']");
+                if (interactive && link.contains(interactive)) return;
+                if (link.closest("[contenteditable='true']")) return;
+                if (link.hasAttribute("download") || (!pendingLinkRestores.has(link) && link.target === "_blank")) return;
+
+                const rawHref = link.getAttribute("href")?.trim();
+                if (!rawHref) return;
+
+                let targetUrl;
+                try {
+                    targetUrl = new URL(rawHref, window.location.href);
+                } catch {
+                    return;
+                }
+
+                if (targetUrl.origin !== window.location.origin) return;
+
+                const issueKey = getTicketKeyFromUrl(targetUrl);
+                if (!issueKey) return;
+
+                const currentIssueKey = getTicketKeyFromUrl(window.location);
+                if (currentIssueKey && currentIssueKey.toUpperCase() === issueKey.toUpperCase()) return;
+
+                if (!pendingLinkRestores.has(link)) {
+                    pendingLinkRestores.set(link, {
+                        hadTarget: link.hasAttribute("target"),
+                        prevTarget: link.getAttribute("target"),
+                        hadRel: link.hasAttribute("rel"),
+                        prevRel: link.getAttribute("rel")
+                    });
+                }
+
+                const relTokens = new Set((link.getAttribute("rel") || "").split(/\s+/).filter(Boolean));
+                relTokens.add("noopener");
+
+                link.setAttribute("target", "_blank");
+                link.setAttribute("rel", Array.from(relTokens).join(" "));
+                e.stopImmediatePropagation();
+
+                setTimeout(() => restoreLinkAttributes(link), 0);
+            },
+            true
+        );
+
         chrome.storage.onChanged.addListener((changes, area) => {
             if (area !== "local") return;
 
@@ -72,6 +128,9 @@ chrome.storage.local.get(
             if (changes.replaceDefault) {
                 replaceDefaultEnabled = changes.replaceDefault.newValue ?? DEFAULTS.replaceDefault;
                 replaceJiraCopyButton();
+            }
+            if (changes.openInNewTab) {
+                openInNewTabEnabled = changes.openInNewTab.newValue ?? DEFAULTS.openInNewTab;
             }
         });
 
@@ -143,6 +202,38 @@ function getClipboardData(taskId, summary, url, format, copyMode) {
                 "text/plain": `${taskId}${summaryPart}`,
                 "text/html": `<a href="${escapeHtml(url)}">${escapeHtml(taskId)}</a>${escapeHtml(summaryPart)}`
             };
+    }
+}
+
+const JIRA_TICKET_PATH_REGEX =
+    /(?:^|\/)(?:browse|issues|queues\/custom\/\d+)\/([A-Za-z][A-Za-z0-9_]*-\d+)\/?$/;
+
+const pendingLinkRestores = new WeakMap();
+
+function isJiraCloudHost(hostname = window.location.hostname) {
+    return /(?:^|\.)atlassian\.net$/i.test(hostname);
+}
+
+function getTicketKeyFromUrl(url) {
+    if (!url?.pathname) return null;
+    return url.pathname.match(JIRA_TICKET_PATH_REGEX)?.[1] || null;
+}
+
+function restoreLinkAttributes(link) {
+    const saved = pendingLinkRestores.get(link);
+    if (!saved) return;
+    pendingLinkRestores.delete(link);
+
+    if (saved.hadTarget) {
+        link.setAttribute("target", saved.prevTarget);
+    } else {
+        link.removeAttribute("target");
+    }
+
+    if (saved.hadRel) {
+        link.setAttribute("rel", saved.prevRel);
+    } else {
+        link.removeAttribute("rel");
     }
 }
 

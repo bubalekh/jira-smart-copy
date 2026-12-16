@@ -3,7 +3,8 @@ const DEFAULTS = {
     format: "html",
     copyMode: "onlyTask",
     replaceShortcut: true,
-    replaceDefault: false
+    replaceDefault: false,
+    openInNewTab: true
 };
 
 const FORMATS = ["markdown", "slack", "plain", "html"];
